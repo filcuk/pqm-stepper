@@ -1,7 +1,9 @@
 ---
-description: Vendor assets live under app/vendor/; components own access — no per-vendor seam files in app/components/
-globs: app/components/**,app/vendor/**,app/**/toastui*,app/**/prism*
-alwaysApply: false
+paths:
+  - "app/components/**"
+  - "app/vendor/**"
+  - "app/**/toastui*"
+  - "app/**/prism*"
 ---
 
 # Vendor access — no seam files in `app/components/`

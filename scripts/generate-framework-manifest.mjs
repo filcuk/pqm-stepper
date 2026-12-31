@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   AGENT_RULES,
+  AGENT_RULES_PREVIOUS_FILES,
   AGENT_SKILLS,
   APP_OWNED,
   APP_OWNED_FIELDS,
@@ -288,6 +289,7 @@ export function buildManifest() {
     agent: {
       skills: agentSkills,
       rules: [...AGENT_RULES],
+      rulesPreviousFiles: [...AGENT_RULES_PREVIOUS_FILES],
     },
     deprecated,
     retired,

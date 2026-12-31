@@ -1,8 +1,3 @@
----
-description: Never invent SVG icons — use icons modules only; ask the user to add missing icons
-alwaysApply: true
----
-
 # Icons — do not invent or generate
 
 Inline UI icons are defined in:
@@ -24,8 +19,8 @@ See the **Available** lists in the framework catalogue and app file headers.
 
 1. **Stop** — do not substitute a made-up icon.
 2. **Reuse** an existing icon if one is close enough (`data-icon`, `createIcon()`, or `{ ref: "other-icon" }`).
-3. **Pull from Icônes** via the [`add-icon`](../skills/add-icon/SKILL.md) skill (Iconify fetch script — exact markup, `name`, and `attribution`). Prefer [Material Icons Round (`ic`)](https://icones.js.org/collection/ic?s=info&variant=Round); fall back to Material Symbols Rounded. Ask for the app id and place (framework catalogue vs app) if the user did not provide them.
-4. Or ask the user to supply their own vector asset / paste markup — then use [`handle-assets`](../skills/handle-assets/SKILL.md) for stubs and wiring.
+3. **Pull from Icônes** via the [`add-icon`](../../.cursor/skills/add-icon/SKILL.md) skill (Iconify fetch script — exact markup, `name`, and `attribution`). Prefer [Material Icons Round (`ic`)](https://icones.js.org/collection/ic?s=info&variant=Round); fall back to Material Symbols Rounded. Ask for the app id and place (framework catalogue vs app) if the user did not provide them.
+4. Or ask the user to supply their own vector asset / paste markup — then use [`handle-assets`](../../.cursor/skills/handle-assets/SKILL.md) for stubs and wiring.
 5. You may add a **blank placeholder entry** in `APP_ICONS` / `FRAMEWORK_ICONS` using the entry stub in those files (empty `markup`, correct `viewBox`) so wiring (`data-icon`, imports) can land in the same change — then tell the user to fill in the paths (or finish with `add-icon`).
 
 ## Allowed without user-provided paths

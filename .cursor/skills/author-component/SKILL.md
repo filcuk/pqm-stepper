@@ -10,7 +10,7 @@ description: >-
 
 For **framework maintainers** adding a new reusable feature. Forks restoring an existing feature should use `restore-component` instead.
 
-Follow [../_shared/invariants.md](../_shared/invariants.md) and `.cursor/rules/usage-docs.mdc`. Confirm with the user before adding npm packages, CDN libraries, or a build step.
+Follow [../_shared/invariants.md](../_shared/invariants.md) and `.claude/rules/usage-docs.md`. Confirm with the user before adding npm packages, CDN libraries, or a build step.
 
 ## 1. Design
 
@@ -33,7 +33,7 @@ Agree with the user:
    - `USAGE.md` — **Available features** row + **Using components** (markup + import)
    - `AGENTS.md` — module conventions table if a new `initX` pattern
 6. Update [../_shared/component-map.md](../_shared/component-map.md) **and** [`scripts/lib/framework-catalogue.mjs`](../../../scripts/lib/framework-catalogue.mjs) (JS, CSS, vendor, icons, infra).
-   - Vendor: put upstream files under `app/vendor/` only; the component owns access (UMD global or relative ESM). Do **not** add a per-vendor seam under `app/components/` for a single consumer — see [../../rules/vendor.mdc](../../rules/vendor.mdc).
+   - Vendor: put upstream files under `app/vendor/` only; the component owns access (UMD global or relative ESM). Do **not** add a per-vendor seam under `app/components/` for a single consumer — see [`.claude/rules/vendor.md`](../../../.claude/rules/vendor.md).
 7. Regenerate the manifest: `npm run manifest:framework` (and keep `framework.lock.json` on `"*"` for this repo).
 8. Note a CHANGELOG bullet for the next `release-framework` (do not bump `FRAMEWORK_VERSION` here unless the user is releasing now).
 

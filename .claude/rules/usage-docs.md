@@ -1,7 +1,10 @@
 ---
-description: Keep USAGE.md in sync when adding or changing reusable components
-globs: app/**/*.js,app/**/*.css,demo.html,USAGE.md,.github/workflows/**
-alwaysApply: false
+paths:
+  - "app/**/*.js"
+  - "app/**/*.css"
+  - "demo.html"
+  - "USAGE.md"
+  - ".github/workflows/**"
 ---
 
 # Keep USAGE.md up to date

@@ -6,6 +6,14 @@ export const APP_CONFIG = {
   themeStorageKey: "pqm-theme",
   themeChangeEvent: "pqm-theme-change",
   /**
+   * Stable id for app-scoped localStorage (`sma1:{storageId}:meta|data`).
+   * Non-empty enables the managed bag + footer clear/disable menu.
+   * Theme preference uses `themeStorageKey` and is always separate.
+   */
+  storageId: "pqm-stepper",
+  /** Bump when stored settings/mapping are incompatible (clears the bag on boot). */
+  storageVersion: 1,
+  /**
    * Remote JSON for the footer “also see” menu.
    * Top-level array of `{ topic, items, order? }` sections and/or flat link objects.
    * Optional `order` on topics/links; `accent` / `accentHover` hex colours for

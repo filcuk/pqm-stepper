@@ -1,4 +1,12 @@
-const STORAGE_KEY = "pqm-mapping";
+import {
+  getAppStorage,
+  removeAppStorage,
+  setAppStorage,
+} from "./utils/app-storage.js";
+
+/** App storage bag key; registered for the footer menu in `main.js` (after `initShell`). */
+export const MAPPING_STORAGE_KEY = "mapping";
+const STORAGE_KEY = MAPPING_STORAGE_KEY;
 export const VERSION_KEY = "$version";
 const VERSION_PATTERN = /^\d+\.\d+$/;
 
@@ -94,16 +102,10 @@ export function getDefaultVersion() {
 }
 
 export function getStoredMapping() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return null;
-
-  try {
-    const data = JSON.parse(raw);
-    if (validateMapping(data)) return null;
-    return data;
-  } catch {
-    return null;
-  }
+  const data = getAppStorage(STORAGE_KEY);
+  if (data === undefined || data === null) return null;
+  if (validateMapping(data)) return null;
+  return data;
 }
 
 export function hasStoredMapping() {
@@ -140,11 +142,15 @@ export function saveMapping(obj) {
   if (!isDefaultMappingReady()) {
     throw new Error("Default mapping is not loaded; cannot save.");
   }
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+  if (!setAppStorage(STORAGE_KEY, obj)) {
+    throw new Error(
+      "Could not save mapping: browser storage is disabled, full, or unavailable."
+    );
+  }
 }
 
 export function clearStoredMapping() {
-  localStorage.removeItem(STORAGE_KEY);
+  removeAppStorage(STORAGE_KEY);
 }
 
 export function getEffectiveMapping() {
@@ -198,8 +204,8 @@ export function parseMappingJson(text) {
 }
 
 export function wasStoredMappingInvalid() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return false;
+  const data = getAppStorage(STORAGE_KEY);
+  if (data === undefined || data === null) return false;
   return getStoredMapping() === null;
 }
 

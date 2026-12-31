@@ -41,6 +41,7 @@ Ask for anything missing:
 5. Demo: keep, or delete `demo.html` + `app/demo.js` and drop `demo.html` from `.github/workflows/pages.yml`.
 6. Brand / new UI icons → follow **`handle-assets`** (wire only; request files; do not invent artwork).
 7. Primary accent → if the user supplied custom light/dark colours, follow **`manage-color`**; skip when keeping framework defaults.
+8. Delete `.claude/rules/framework-only.md` (framework-maintainer rule; does not apply to forks).
 
 ## 4. Deploy checklist
 

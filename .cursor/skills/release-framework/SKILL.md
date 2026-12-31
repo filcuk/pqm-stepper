@@ -59,7 +59,7 @@ npm test
 - [ ] Deprecate/retire / `previousFiles` updates follow the two-stage rules; no retired path reuse
 - [ ] `framework.lock.json` `frameworkVersion` / `skills` match
 - [ ] `npm run verify:framework` exits 0
-- [ ] USAGE / AGENTS / demo updated for any shipped API (see `usage-docs.mdc`)
+- [ ] USAGE / AGENTS / demo updated for any shipped API (see `.claude/rules/usage-docs.md`)
 - [ ] Optional: regenerate README scroll media with `npm run capture:demo` when the demo changed materially (see [DEVELOPMENT.md](../../../DEVELOPMENT.md))
 - [ ] `APP_VERSION` still `0.0.0`
 - [ ] **Git tag `vX.Y.Z` created** on the release commit (mandatory — sync fetches by tag)
