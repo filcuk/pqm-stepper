@@ -25,6 +25,22 @@ When multiple steps map to the same short name:
 
 Numbering follows step order in the `let` block, not Power Query's original suffix.
 
+## Verbose name length
+
+Verbose mode appends a descriptor (usually a column name) to the step name. Names up to **24** characters are kept whole. Longer names are shortened:
+
+1. Each descriptor word (split on separators and camelCase) is cut to **8** characters.
+2. Whole words are added while the name fits 24 characters.
+3. If even the first word does not fit, it is cut to the remaining space; with no space left, the plain step name is used.
+
+| Step | Descriptor | Result |
+|------|------------|--------|
+| `Filter` | `Department` | `FilterDepartment` (fits, unchanged) |
+| `KeepColumns` | `investigation_findings_reason` | `KeepColumnsInvestig` |
+| `Replace` | `investigation_findings_reason` | `ReplaceInvestigFindings` |
+
+Names that collide after shortening are numbered as usual (`KeepColumnsInvestig1`, `KeepColumnsInvestig2`). Limits live in `VERBOSE_WORD_MAX_LENGTH` / `VERBOSE_NAME_MAX_LENGTH` in [`app/transform.js`](app/transform.js).
+
 ## Configuring mappings
 
 The shipped default is [`app/mapping.json`](app/mapping.json). In the app, **Mapping** edits a copy stored in the browser; **Reset to default** restores this file.

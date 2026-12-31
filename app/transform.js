@@ -408,19 +408,51 @@ function extractVerboseEntity(mappingKey, targetName, stepBody) {
   return null;
 }
 
-function labelToVerbosePart(label) {
-  const part = toIdentifierPart(label);
-  if (part) return part;
+/** Max characters kept from each word of a verbose descriptor. */
+export const VERBOSE_WORD_MAX_LENGTH = 8;
+/** Max length of a verbose step name (before duplicate numbering). */
+export const VERBOSE_NAME_MAX_LENGTH = 24;
 
+/**
+ * Split a label into PascalCase descriptor words. Splits on separators and
+ * camelCase boundaries (`CustomerID` → `Customer`, `ID`).
+ */
+function labelToVerboseWords(label) {
+  const part = toIdentifierPart(label);
   // Numeric-only labels are valid as a suffix (e.g. Navigation2024).
-  const compact = label.trim().replace(/[^a-zA-Z0-9]+/g, "");
-  return compact || "";
+  const source = part || label.trim().replace(/[^a-zA-Z0-9]+/g, "");
+  if (!source) return [];
+  return source.split(/(?<=[a-z0-9])(?=[A-Z])/).filter(Boolean);
 }
 
+/**
+ * Append descriptor words to the target name. Names within
+ * `VERBOSE_NAME_MAX_LENGTH` are kept whole. Longer ones are shortened: each
+ * word is cut to `VERBOSE_WORD_MAX_LENGTH`, then whole words are added while
+ * the name fits. A first word that does not fit is cut to the remaining
+ * space. Returns null when no descriptor fits.
+ */
 function buildVerboseName(targetName, columnName) {
-  const part = labelToVerbosePart(columnName);
-  if (!part) return null;
-  return sanitizeMIdentifier(targetName + part);
+  const fullWords = labelToVerboseWords(columnName);
+  if (fullWords.length === 0) return null;
+
+  const full = targetName + fullWords.join("");
+  if (full.length <= VERBOSE_NAME_MAX_LENGTH) return sanitizeMIdentifier(full);
+
+  const words = fullWords.map((word) => word.slice(0, VERBOSE_WORD_MAX_LENGTH));
+  let name = targetName;
+  for (const [index, word] of words.entries()) {
+    const remaining = VERBOSE_NAME_MAX_LENGTH - name.length;
+    if (word.length <= remaining) {
+      name += word;
+    } else {
+      if (index === 0 && remaining > 0) name += word.slice(0, remaining);
+      break;
+    }
+  }
+
+  if (name === targetName) return null;
+  return sanitizeMIdentifier(name);
 }
 
 function resolveNumberedName(targetName, index, count, alwaysNumber) {
