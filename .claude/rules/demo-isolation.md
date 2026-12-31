@@ -1,7 +1,10 @@
 ---
-description: Keep demo-only markup out of shared shell, utils, and layout APIs
-globs: demo.html,app/demo.js,app/shell/**/*.js,app/css/layout.css,app/utils/**/*.js
-alwaysApply: false
+paths:
+  - "demo.html"
+  - "app/demo.js"
+  - "app/shell/**/*.js"
+  - "app/css/layout.css"
+  - "app/utils/**/*.js"
 ---
 
 # Demo isolation — do not leak showcase chrome into shared code

@@ -29,10 +29,24 @@
  * Edit mode uses a transparent textarea over a highlighted `<pre>`.
  * Maximize requires `data-expandable-surface` + `initExpandableSurfaces()`;
  * toolbar Maximize uses `data-expandable-surface-open`.
+ *
+ * Vendor: Prism UMD (`window.Prism`) under `app/vendor/prism/` — load
+ * `prism.min.js`, then language components, then `prism-line-numbers.min.js`
+ * (all `defer`, placed before the page's module script). Without Prism,
+ * blocks render as plain text.
+ *
+ * Refresh vendor (maintainer):
+ *   1. `https://cdn.jsdelivr.net/npm/prismjs@<version>/prism.min.js`
+ *        → `app/vendor/prism/prism.min.js`
+ *   2. `npm pack prismjs@<version>` — copy
+ *      `package/components/prism-<lang>.min.js` and
+ *      `package/plugins/line-numbers/prism-line-numbers.min.js`
+ *        → `app/vendor/prism/`
+ *   3. Bump `PRISM_VERSION` below.
  */
 
 import { setHidden } from "../utils/dom.js";
-import { copyText, readText, armPasteCapture } from "../utils/clipboard.js";
+import { copyText, pasteFromClipboard } from "../utils/clipboard.js";
 import {
   prepareButtonLabelFlash,
   setButtonLabelFlash,
@@ -41,6 +55,9 @@ import {
 } from "../utils/button-label.js";
 import { createIcon } from "../utils/icons.js";
 import { flashTooltip } from "./tooltip.js";
+
+/** @type {const} */
+export const PRISM_VERSION = "1.30.0";
 
 const LANGUAGE_RE = /language-([\w-]+)/;
 const CODE_MODES = ["view", "select", "edit"];
@@ -61,6 +78,20 @@ const DEFAULT_TOOLBAR_ALIGN = {
   "line-numbers": "right",
   maximize: "right",
 };
+const CODE_BLOCK_SELECTION_SYNCS = new Set();
+let codeBlockSelectionListenerInstalled = false;
+
+function syncCodeBlockSelections() {
+  CODE_BLOCK_SELECTION_SYNCS.forEach((sync) => sync());
+}
+
+function registerCodeBlockSelectionSync(sync) {
+  if (!codeBlockSelectionListenerInstalled) {
+    document.addEventListener("selectionchange", syncCodeBlockSelections);
+    codeBlockSelectionListenerInstalled = true;
+  }
+  CODE_BLOCK_SELECTION_SYNCS.add(sync);
+}
 
 /**
  * @param {string | undefined} raw
@@ -163,7 +194,9 @@ function renderLineNumberRows(preEl, lineCount) {
   rows.className = "line-numbers-rows";
   rows.setAttribute("aria-hidden", "true");
   for (let i = 0; i < lineCount; i += 1) {
-    rows.appendChild(document.createElement("span"));
+    const row = document.createElement("span");
+    row.dataset.codeLine = String(i);
+    rows.appendChild(row);
   }
   const codeEl = preEl.querySelector(":scope > code");
   if (codeEl) preEl.insertBefore(rows, codeEl);
@@ -278,7 +311,14 @@ export function initCodeBlock(container, options = {}) {
     body = document.createElement("div");
     body.className = "code-block-body";
     pre.parentNode?.insertBefore(body, pre);
-    body.appendChild(pre);
+  }
+
+  let scrollEl = body.querySelector(".code-block-scroll");
+  if (!scrollEl) {
+    scrollEl = document.createElement("div");
+    scrollEl.className = "code-block-scroll";
+    body.insertBefore(scrollEl, pre);
+    scrollEl.appendChild(pre);
   }
 
   const lineNumbersDefault =
@@ -361,6 +401,8 @@ export function initCodeBlock(container, options = {}) {
   let editorEl = null;
   /** @type {HTMLElement | null} */
   let editorStackEl = null;
+  /** @type {ResizeObserver | null} */
+  let editorViewportObserver;
   /** @type {HTMLElement | null} */
   let toolbarEl = null;
   /** @type {HTMLButtonElement | null} */
@@ -369,8 +411,15 @@ export function initCodeBlock(container, options = {}) {
   let highlightToggle = null;
   /** @type {HTMLButtonElement | null} */
   let surfaceCopyBtn = null;
-  /** @type {ReturnType<typeof armPasteCapture> | null} */
+  /** @type {ReturnType<typeof pasteFromClipboard> | null} */
   let pasteCapture = null;
+  let hoveredLine = -1;
+  /** @type {{ pointerId: number, startLine: number, moved: boolean } | null} */
+  let gutterDrag = null;
+  let suppressGutterClick = false;
+  let selectedLineStart = -1;
+  let selectedLineEnd = -1;
+  let selectionSyncFrame = 0;
 
   function currentSource() {
     return mode === "edit" && editorEl ? editorEl.value : source;
@@ -390,11 +439,12 @@ export function initCodeBlock(container, options = {}) {
 
     editorStackEl = document.createElement("div");
     editorStackEl.className = "code-block-editor-stack";
-    pre.parentNode?.insertBefore(editorStackEl, pre);
+    scrollEl.insertBefore(editorStackEl, pre);
     editorStackEl.appendChild(pre);
 
     editorEl = document.createElement("textarea");
     editorEl.className = "code-block-editor";
+    editorEl.rows = 1;
     editorEl.spellcheck = false;
     editorEl.setAttribute("autocapitalize", "off");
     editorEl.setAttribute("autocomplete", "off");
@@ -402,7 +452,7 @@ export function initCodeBlock(container, options = {}) {
       "aria-label",
       container.dataset.codeEditorLabel || "Code editor"
     );
-    editorStackEl.appendChild(editorEl);
+    editorStackEl.insertBefore(editorEl, pre);
 
     editorEl.addEventListener("input", () => {
       source = editorEl.value;
@@ -411,7 +461,14 @@ export function initCodeBlock(container, options = {}) {
     });
 
     editorEl.addEventListener("scroll", () => {
+      if (scrollEl.scrollTop !== editorEl.scrollTop) {
+        scrollEl.scrollTop = editorEl.scrollTop;
+      }
       syncScrollPosition();
+    });
+
+    editorEl.addEventListener("select", () => {
+      syncSelectedLinesFromTextSelection();
     });
 
     editorEl.addEventListener("keydown", (event) => {
@@ -424,6 +481,15 @@ export function initCodeBlock(container, options = {}) {
       }
     });
 
+    scrollEl.addEventListener("scroll", () => {
+      if (editorEl.scrollTop !== scrollEl.scrollTop) {
+        editorEl.scrollTop = scrollEl.scrollTop;
+      }
+      syncScrollPosition();
+    });
+
+    syncScrollLayerHeight();
+
     return { stack: editorStackEl, editor: editorEl };
   }
 
@@ -435,12 +501,27 @@ export function initCodeBlock(container, options = {}) {
 
   function syncScrollPosition() {
     if (!editorEl) return;
-    pre.scrollTop = editorEl.scrollTop;
-    if (pre.classList.contains("line-numbers")) {
-      code.scrollLeft = editorEl.scrollLeft;
-      pre.scrollLeft = 0;
-    } else {
-      pre.scrollLeft = editorEl.scrollLeft;
+    code.scrollLeft = editorEl.scrollLeft;
+  }
+
+  function syncScrollLayerHeight() {
+    let editorDisplay = "";
+    let editorWasVisible = false;
+    if (editorEl) {
+      editorDisplay = editorEl.style.display;
+      editorWasVisible = getComputedStyle(editorEl).display !== "none";
+      if (editorWasVisible) editorEl.style.display = "none";
+    }
+    pre.style.removeProperty("min-height");
+    const height = scrollEl.clientHeight;
+    if (editorEl && editorWasVisible) {
+      editorEl.style.display = editorDisplay;
+    }
+    if (height <= 0) return;
+    pre.style.minHeight = `${height}px`;
+    if (editorEl) {
+      editorEl.style.height = `${height}px`;
+      editorEl.style.marginBlockEnd = `-${height}px`;
     }
   }
 
@@ -487,17 +568,353 @@ export function initCodeBlock(container, options = {}) {
     updateLineNumbersToggle(lineNumbersToggle, highlightEnabled);
   }
 
-  function syncLineNumberRows() {
-    if (!lineNumbersEnabled || !highlightEnabled) return;
-    if (!pre.classList.contains("line-numbers")) return;
-    code.querySelector(".line-numbers-rows")?.remove();
-    code.querySelector(".line-numbers-sizer")?.remove();
-    renderLineNumberRows(pre, countDisplayLines(source));
+  function clearHoveredLine() {
+    hoveredLine = -1;
+    if (pre.hasAttribute("data-code-hover-line")) {
+      pre.removeAttribute("data-code-hover-line");
+      code.removeAttribute("data-code-hover-line");
+      pre.style.setProperty("--code-line-hover-color", "transparent");
+      code.style.setProperty("--code-line-hover-color", "transparent");
+    }
+    pre.querySelectorAll(".line-numbers-rows > .is-hovered").forEach((row) => {
+      row.classList.remove("is-hovered");
+    });
+  }
+
+  function setHoveredLine(index, lineHeight, paddingTop) {
+    if (index === hoveredLine) return;
+    hoveredLine = index;
+    const lineTop = `${paddingTop + index * lineHeight}px`;
+    const lineHeightValue = `${lineHeight}px`;
+    pre.dataset.codeHoverLine = String(index);
+    code.dataset.codeHoverLine = String(index);
+    pre.style.removeProperty("--code-line-hover-color");
+    code.style.removeProperty("--code-line-hover-color");
+    pre.style.setProperty("--code-hover-line-top", lineTop);
+    pre.style.setProperty("--code-hover-line-height", lineHeightValue);
+    code.style.setProperty("--code-hover-line-top", lineTop);
+    code.style.setProperty("--code-hover-line-height", lineHeightValue);
+    pre.querySelectorAll(".line-numbers-rows > .is-hovered").forEach((row) => {
+      row.classList.remove("is-hovered");
+    });
+    pre
+      .querySelector(`.line-numbers-rows > [data-code-line="${index}"]`)
+      ?.classList.add("is-hovered");
+  }
+
+  function clearSelectedLines() {
+    if (selectionSyncFrame) {
+      cancelAnimationFrame(selectionSyncFrame);
+      selectionSyncFrame = 0;
+    }
+    selectedLineStart = -1;
+    selectedLineEnd = -1;
+    const rows = pre.querySelector(".line-numbers-rows");
+    rows?.classList.remove("is-selected");
+    rows?.querySelectorAll(".is-selected").forEach((row) => {
+      row.classList.remove("is-selected");
+    });
+  }
+
+  function setSelectedLines(firstIndex, lastIndex) {
+    selectedLineStart = Math.min(firstIndex, lastIndex);
+    selectedLineEnd = Math.max(firstIndex, lastIndex);
+    const rows = pre.querySelector(".line-numbers-rows");
+    rows?.classList.add("is-selected");
+    rows?.querySelectorAll("[data-code-line]").forEach((row) => {
+      const index = Number(row.dataset.codeLine);
+      row.classList.toggle(
+        "is-selected",
+        index >= selectedLineStart && index <= selectedLineEnd
+      );
+    });
+  }
+
+  function codeScrollElement() {
+    return scrollEl;
+  }
+
+  function linePositionAtClientY(clientY, clamp = false) {
+    const scrollEl = codeScrollElement();
+    const lineMetricsEl = pre.classList.contains("line-numbers") ? code : pre;
+    const style = getComputedStyle(lineMetricsEl);
+    const lineHeight = parseFloat(style.lineHeight);
+    const paddingTop = parseFloat(style.paddingTop) || 0;
+    if (!Number.isFinite(lineHeight) || lineHeight <= 0) return null;
+    const rect = scrollEl.getBoundingClientRect();
+    const lineCount = countDisplayLines(currentSource());
+    let index = Math.floor(
+      (clientY - rect.top + scrollEl.scrollTop - paddingTop) / lineHeight
+    );
+    if (clamp) {
+      index = Math.max(0, Math.min(index, lineCount - 1));
+    }
+    if (index < 0 || index >= lineCount) return null;
+    return { index, lineHeight, paddingTop };
+  }
+
+  function onPointerMove(event) {
+    if (gutterDrag?.pointerId === event.pointerId) {
+      const position = linePositionAtClientY(event.clientY, true);
+      if (!position) return;
+      gutterDrag.moved ||= position.index !== gutterDrag.startLine;
+      selectCodeLines(gutterDrag.startLine, position.index);
+      setHoveredLine(position.index, position.lineHeight, position.paddingTop);
+      return;
+    }
+    if (event.pointerType === "touch") {
+      clearHoveredLine();
+      return;
+    }
+    if (!(event.target instanceof Node)) {
+      clearHoveredLine();
+      return;
+    }
+    const overCode = pre.contains(event.target) || editorEl?.contains(event.target);
+    if (!overCode) {
+      clearHoveredLine();
+      return;
+    }
+
+    const position = linePositionAtClientY(event.clientY);
+    if (!position) {
+      clearHoveredLine();
+      return;
+    }
+    setHoveredLine(
+      position.index,
+      position.lineHeight,
+      position.paddingTop
+    );
+  }
+
+  function textPointAtOffset(root, offset) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let remaining = offset;
+    let lastTextNode = null;
+    while (walker.nextNode()) {
+      const textNode = walker.currentNode;
+      lastTextNode = textNode;
+      if (remaining <= textNode.nodeValue.length) {
+        return [textNode, remaining];
+      }
+      remaining -= textNode.nodeValue.length;
+    }
+    return lastTextNode ? [lastTextNode, lastTextNode.nodeValue.length] : null;
+  }
+
+  function selectCodeLines(firstIndex, lastIndex) {
+    const text = currentSource();
+    const lines = text.split("\n");
+    if (
+      !Number.isInteger(firstIndex) ||
+      !Number.isInteger(lastIndex) ||
+      firstIndex < 0 ||
+      lastIndex < 0 ||
+      firstIndex >= lines.length ||
+      lastIndex >= lines.length
+    ) {
+      return;
+    }
+    const firstLine = Math.min(firstIndex, lastIndex);
+    const lastLine = Math.max(firstIndex, lastIndex);
+    const start = lines
+      .slice(0, firstLine)
+      .reduce((total, line) => total + line.length + 1, 0);
+    const end = start + lines
+      .slice(firstLine, lastLine + 1)
+      .reduce((total, line) => total + line.length, 0) + (lastLine - firstLine);
+
+    if (mode === "edit" && editorEl) {
+      editorEl.focus();
+      editorEl.setSelectionRange(start, end);
+      setSelectedLines(firstLine, lastLine);
+      return;
+    }
+
+    const startPoint = textPointAtOffset(code, start);
+    const endPoint = textPointAtOffset(code, end);
+    if (!startPoint || !endPoint) return;
+    const selection = window.getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.setStart(startPoint[0], startPoint[1]);
+    range.setEnd(endPoint[0], endPoint[1]);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    setSelectedLines(firstLine, lastLine);
+  }
+
+  function selectCodeLine(index) {
+    selectCodeLines(index, index);
+  }
+
+  function lineIndexAtOffset(text, offset) {
+    let line = 0;
+    for (let i = 0; i < offset; i += 1) {
+      if (text[i] === "\n") line += 1;
+    }
+    return line;
+  }
+
+  function textOffsetAtPoint(root, node, offset) {
+    if (node !== root && !root.contains(node)) return null;
+    const range = document.createRange();
+    range.selectNodeContents(root);
+    try {
+      range.setEnd(node, offset);
+    } catch {
+      return null;
+    }
+    return range.toString().length;
+  }
+
+  function ensureEditorSelectionVisible(offset) {
+    if (mode !== "edit" || !editorEl || document.activeElement !== editorEl) {
+      return;
+    }
+    const lineMetricsEl = pre.classList.contains("line-numbers") ? code : pre;
+    const style = getComputedStyle(lineMetricsEl);
+    const lineHeight = parseFloat(style.lineHeight);
+    const paddingTop = parseFloat(style.paddingTop) || 0;
+    if (!Number.isFinite(lineHeight) || lineHeight <= 0) return;
+
+    const line = lineIndexAtOffset(editorEl.value, offset);
+    const lineTop = paddingTop + line * lineHeight;
+    const lineBottom = lineTop + lineHeight;
+    const visibleTop = scrollEl.scrollTop;
+    const visibleBottom = visibleTop + scrollEl.clientHeight;
+    if (lineTop < visibleTop) {
+      scrollEl.scrollTop = lineTop;
+    } else if (lineBottom > visibleBottom) {
+      scrollEl.scrollTop = lineBottom - scrollEl.clientHeight;
+    }
+  }
+
+  function syncSelectedLinesFromTextSelection() {
+    if (mode === "view") return;
+    const text = currentSource();
+    let start;
+    let end;
+
+    if (mode === "edit" && editorEl) {
+      if (document.activeElement !== editorEl) {
+        clearSelectedLines();
+        return;
+      }
+      start = editorEl.selectionStart;
+      end = editorEl.selectionEnd;
+      const activeOffset =
+        editorEl.selectionDirection === "backward" ? start : end;
+      ensureEditorSelectionVisible(activeOffset);
+    } else {
+      const selection = window.getSelection();
+      const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+      if (
+        !range ||
+        (!code.contains(range.startContainer) &&
+          range.startContainer !== code) ||
+        (!code.contains(range.endContainer) && range.endContainer !== code)
+      ) {
+        clearSelectedLines();
+        return;
+      }
+      start = textOffsetAtPoint(code, range.startContainer, range.startOffset);
+      end = textOffsetAtPoint(code, range.endContainer, range.endOffset);
+    }
+
+    if (start === null || end === null) {
+      clearSelectedLines();
+      return;
+    }
+    if (start === end) {
+      if (mode === "edit") {
+        const caretLine = lineIndexAtOffset(text, start);
+        setSelectedLines(caretLine, caretLine);
+      } else {
+        clearSelectedLines();
+      }
+      return;
+    }
+    const firstLine = lineIndexAtOffset(text, start);
+    const lastLine = lineIndexAtOffset(text, Math.max(start, end - 1));
+    setSelectedLines(firstLine, lastLine);
+  }
+
+  function lineNumberTarget(event) {
+    if (!(event.target instanceof Element)) return null;
+    const row = event.target.closest(".line-numbers-rows > [data-code-line]");
+    return row && pre.contains(row) ? row : null;
+  }
+
+  function onGutterPointerDown(event) {
+    const row = lineNumberTarget(event);
+    if (!row) {
+      if (
+        mode !== "view" &&
+        event.target instanceof Node &&
+        (pre.contains(event.target) || editorEl?.contains(event.target))
+      ) {
+        clearSelectedLines();
+      }
+      return;
+    }
+    if (mode === "view" || event.button !== 0) return;
+    const line = Number(row.dataset.codeLine);
+    if (!Number.isInteger(line)) return;
+    gutterDrag = {
+      pointerId: event.pointerId,
+      startLine: line,
+      moved: false,
+    };
+    event.preventDefault();
+    container.setPointerCapture?.(event.pointerId);
+    selectCodeLine(line);
+  }
+
+  function endGutterDrag(event) {
+    if (gutterDrag?.pointerId !== event.pointerId) return;
+    const moved = gutterDrag.moved;
+    gutterDrag = null;
+    if (moved) suppressGutterClick = true;
+    if (container.hasPointerCapture?.(event.pointerId)) {
+      container.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  function onCodePointerUp(event) {
+    const wasGutterDrag = gutterDrag?.pointerId === event.pointerId;
+    endGutterDrag(event);
+    if (!wasGutterDrag) {
+      if (selectionSyncFrame) cancelAnimationFrame(selectionSyncFrame);
+      selectionSyncFrame = requestAnimationFrame(() => {
+        selectionSyncFrame = 0;
+        syncSelectedLinesFromTextSelection();
+      });
+    }
+  }
+
+  function onCodeClick(event) {
+    const row = lineNumberTarget(event);
+    if (row) {
+      if (suppressGutterClick) {
+        suppressGutterClick = false;
+        return;
+      }
+      if (mode !== "view") {
+        selectCodeLine(Number(row.dataset.codeLine));
+      }
+      return;
+    }
+    suppressGutterClick = false;
+    onTripleClick(event);
   }
 
   function refreshDisplay() {
-    const scrollTop = editorEl?.scrollTop ?? 0;
-    const scrollLeft = editorEl?.scrollLeft ?? 0;
+    clearHoveredLine();
+    clearSelectedLines();
+    const scrollTop = scrollEl.scrollTop;
+    const scrollLeft = editorEl?.scrollLeft ?? code.scrollLeft;
 
     if (highlightEnabled) {
       renderHighlighted();
@@ -506,12 +923,17 @@ export function initCodeBlock(container, options = {}) {
     }
     syncToggleStates();
     syncEditableToolbarActions();
-    syncLineNumberRows();
+    syncScrollLayerHeight();
+    scrollEl.scrollTop = scrollTop;
+    code.scrollLeft = scrollLeft;
 
     if (mode === "edit" && editorEl) {
       editorEl.scrollTop = scrollTop;
       editorEl.scrollLeft = scrollLeft;
       syncScrollPosition();
+      if (document.activeElement === editorEl) {
+        syncSelectedLinesFromTextSelection();
+      }
     }
   }
 
@@ -524,7 +946,7 @@ export function initCodeBlock(container, options = {}) {
         `[data-code-toolbar-action="${action}"]`
       );
       if (!(btn instanceof HTMLButtonElement)) continue;
-      let enabled = true;
+      let enabled;
       if (action === "paste") enabled = editable;
       else if (action === "clear") enabled = editable && hasContent;
       else enabled = hasContent;
@@ -538,6 +960,30 @@ export function initCodeBlock(container, options = {}) {
       setHidden(surfaceCopyBtn, !surfaceActions.has("copy"));
       surfaceCopyBtn.disabled = !surfaceCopyEnabled;
     }
+  }
+
+  function onTripleClick(event) {
+    if (event.detail !== 3 || mode === "view") return;
+    if (!(event.target instanceof Node)) return;
+    if (event.target instanceof Element && event.target.closest("button")) return;
+    if (lineNumberTarget(event)) return;
+
+    if (mode === "edit") {
+      if (editorEl?.contains(event.target)) {
+        editorEl.select();
+        setSelectedLines(0, countDisplayLines(currentSource()) - 1);
+      }
+      return;
+    }
+
+    if (!pre.contains(event.target)) return;
+    const selection = window.getSelection();
+    if (!selection) return;
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    setSelectedLines(0, countDisplayLines(currentSource()) - 1);
   }
 
   /**
@@ -574,37 +1020,43 @@ export function initCodeBlock(container, options = {}) {
 
     const useTooltip = Object.hasOwn(btn.dataset, "tooltip");
 
+    // Second click while a paste is pending cancels it.
     if (pasteCapture) {
       pasteCapture.cancel();
-      pasteCapture = null;
-      btn.setAttribute("aria-label", "Paste code");
-      if (useTooltip) {
-        btn.dataset.tooltip = "Paste";
-        delete btn.dataset.tooltipTone;
-      }
-      setButtonLabelFlash(btn, "Paste");
       return;
     }
 
-    let text = await readText();
-    if (text === null) {
-      btn.setAttribute("aria-label", "Press Control V to paste");
-      if (useTooltip) {
-        btn.dataset.tooltip = "Press Ctrl+V to paste";
-        btn.dataset.tooltipTone = "error";
-      }
-      setButtonLabelFlash(btn, "Ctrl+V");
-      pasteCapture = armPasteCapture({ timeoutMs: 15000 });
-      text = await pasteCapture.promise;
-      pasteCapture = null;
-      btn.setAttribute("aria-label", "Paste code");
-      if (useTooltip) {
-        btn.dataset.tooltip = "Paste";
-        delete btn.dataset.tooltipTone;
-      }
-      setButtonLabelFlash(btn, "Paste");
-      if (text === null) return;
+    // Starts the read synchronously, while the click's user activation is
+    // fresh. Paste-menu browsers also accept Ctrl+V; blocked reads prompt for it.
+    const paste = pasteFromClipboard({
+      timeoutMs: 15000,
+      onShortcutHint(reason) {
+        if (pasteCapture !== paste) return;
+        const menu = reason === "menu";
+        btn.setAttribute(
+          "aria-label",
+          menu ? "Choose Paste or press Control V" : "Press Control V to paste"
+        );
+        if (useTooltip) {
+          btn.dataset.tooltip = menu
+            ? "Click Paste or press Ctrl+V"
+            : "Press Ctrl+V to paste";
+          if (menu) delete btn.dataset.tooltipTone;
+          else btn.dataset.tooltipTone = "error";
+        }
+        setButtonLabelFlash(btn, "Ctrl+V");
+      },
+    });
+    pasteCapture = paste;
+    const text = await paste.promise;
+    if (pasteCapture === paste) pasteCapture = null;
+    btn.setAttribute("aria-label", "Paste code");
+    if (useTooltip) {
+      btn.dataset.tooltip = "Paste";
+      delete btn.dataset.tooltipTone;
     }
+    setButtonLabelFlash(btn, "Paste");
+    if (text === null) return;
 
     commitSource(normalizeSource(text));
   }
@@ -811,10 +1263,26 @@ export function initCodeBlock(container, options = {}) {
     container.dataset.codeSurfaceActions = [...surfaceActions].join(",") || "none";
   }
 
+  if (window.ResizeObserver) {
+    editorViewportObserver = new ResizeObserver(syncScrollLayerHeight);
+    editorViewportObserver.observe(scrollEl);
+  }
+  syncScrollLayerHeight();
+
   rebuildToolbar();
   rebuildSurfaceActions();
   applyMode();
   writeToolbarAttrs();
+  container.addEventListener("pointerdown", onGutterPointerDown);
+  container.addEventListener("click", onCodeClick);
+  container.addEventListener("keyup", syncSelectedLinesFromTextSelection);
+  container.addEventListener("pointermove", onPointerMove);
+  container.addEventListener("pointerup", onCodePointerUp);
+  container.addEventListener("pointercancel", endGutterDrag);
+  container.addEventListener("pointerleave", () => {
+    if (!gutterDrag) clearHoveredLine();
+  });
+  registerCodeBlockSelectionSync(syncSelectedLinesFromTextSelection);
 
   return {
     setLineNumbers(enabled) {

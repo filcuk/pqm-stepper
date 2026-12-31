@@ -1,3 +1,9 @@
+@property --code-line-hover-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
 .code-block {
   /* Shared metrics: pre + overlay textarea must use these identically */
   --code-font-family: var(--mono);
@@ -13,6 +19,14 @@
   --code-pad-inline-end: 1.5rem;
   --code-gutter-width: 3.8em;
   --code-gutter-band: 3em;
+  --code-line-hover-bg: color-mix(
+    in srgb,
+    var(--accent) var(--control-hover-mix),
+    var(--code-bg)
+  );
+  --code-hover-line-top: 0px;
+  --code-hover-line-height: 0px;
+  --code-selection-bg: color-mix(in srgb, var(--accent) 28%, transparent);
 
   max-width: 40rem;
   border: 1px solid var(--border);
@@ -42,20 +56,47 @@
   margin-inline-start: auto;
 }
 
+/*
+ * App-injected toolbar chrome (e.g. format toggles beside built-in actions).
+ * Keeps toggle intrinsic height; denser label matches `.btn-slim` type.
+ */
+.code-block-toolbar__extras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+}
+
+.code-block-toolbar .toggle-btn,
+.code-block-toolbar__extras .toggle-btn {
+  min-height: 0;
+}
+
+.code-block-toolbar .toggle-label,
+.code-block-toolbar__extras .toggle-label {
+  font-size: 0.8125rem;
+}
+
 .code-block--toolbar-bottom > .code-block-toolbar {
   border-bottom: none;
   border-top: 1px solid var(--border);
 }
 
-.code-block-toolbar__btn--labeled .btn-icon-svg {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
-}
-
 .code-block-body {
   position: relative;
+  /* Contain gutter / sticky editor / surface-action z-indexes (1–3) so they
+     cannot paint over neighbouring popups trapped in low stacking contexts. */
+  isolation: isolate;
   background: var(--input-bg);
+}
+
+.code-block-scroll {
+  height: 100%;
+  max-height: inherit;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /*
@@ -76,6 +117,8 @@
   font-weight: var(--code-font-weight);
   font-style: var(--code-font-style);
   font-variant-ligatures: none;
+  /* Keep in sync with `.code-block-editor` so overlay glyph widths match. */
+  font-variant-emoji: unicode;
   line-height: var(--code-line-height);
   letter-spacing: var(--code-letter-spacing);
   word-spacing: var(--code-word-spacing);
@@ -91,7 +134,7 @@
  * Line numbers: horizontal scroll lives on `code` (gutter stays fixed). Zero
  * `pre` padding so that scrollport fills the block — otherwise bottom/side
  * padding on `pre` leaves the scrollbar floating mid-block (edit mode is fine
- * because the textarea is `inset: 0` and carries its own padding).
+ * because the editor overlay is kept in the scrolling text layer).
  */
 .code-block .code-block-body pre[class*="language-"].line-numbers {
   display: flex;
@@ -113,6 +156,7 @@
   font-weight: inherit;
   font-style: inherit;
   font-variant-ligatures: inherit;
+  font-variant-emoji: inherit;
   line-height: inherit;
   letter-spacing: inherit;
   word-spacing: inherit;
@@ -127,7 +171,7 @@
   flex: 1 1 auto;
   align-self: stretch;
   min-width: 0;
-  min-height: 100%;
+  min-height: 0;
   box-sizing: border-box;
   padding: var(--code-pad-block) var(--code-pad-inline-end) var(--code-pad-block)
     calc(var(--code-gutter-width) - var(--code-gutter-band));
@@ -147,6 +191,61 @@
   width: var(--code-gutter-band);
 }
 
+.code-block .code-block-body pre,
+.code-block .code-block-body pre.line-numbers,
+.code-block .code-block-body pre.line-numbers > code,
+.code-block .code-block-body pre > code {
+  background-image: linear-gradient(
+    var(--code-line-hover-color),
+    var(--code-line-hover-color)
+  );
+  background-repeat: no-repeat;
+  background-size: 100% var(--code-hover-line-height);
+  background-position: 0 var(--code-hover-line-top);
+  transition: --code-line-hover-color var(--control-hover-ms) ease-out;
+}
+
+.code-block .code-block-body pre[data-code-hover-line],
+.code-block .code-block-body pre[data-code-hover-line] > code {
+  --code-line-hover-color: var(--code-line-hover-bg);
+  transition-duration: 0s;
+}
+
+.code-block .code-block-body pre.line-numbers > .line-numbers-rows,
+.code-block .code-block-body pre.line-numbers > .line-numbers-rows > span {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background-color var(--control-hover-ms) ease-out,
+    box-shadow var(--control-hover-ms) ease-out;
+}
+
+.code-block .code-block-body pre.line-numbers > .line-numbers-rows > span:hover,
+.code-block
+  .code-block-body
+  pre.line-numbers
+  > .line-numbers-rows
+  > span.is-hovered {
+  background: var(--code-line-hover-bg);
+  transition-duration: 0s;
+}
+
+.code-block
+  .code-block-body
+  pre.line-numbers
+  > .line-numbers-rows
+  > span.is-selected {
+  box-shadow: inset -1px 0 var(--accent);
+}
+
+/* Apply the same selection treatment to rendered Prism tokens and editor text. */
+.code-block:not(.code-block--view) .code-block-body pre::selection,
+.code-block:not(.code-block--view) .code-block-body pre code::selection,
+.code-block:not(.code-block--view) .code-block-body pre code *::selection {
+  background-color: var(--code-selection-bg);
+  color: inherit;
+  text-shadow: none;
+}
+
 .code-block--view pre,
 .code-block--view pre > code {
   user-select: none;
@@ -155,21 +254,24 @@
 .code-block-editor-stack {
   position: relative;
   min-width: 0;
+  min-height: 0;
 }
 
 .code-block-editor {
   display: none;
   box-sizing: border-box;
-  position: absolute;
-  inset: 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
   width: 100%;
-  height: 100%;
   margin: 0;
+  margin-block-end: 0;
   border: none;
   border-radius: 0;
   padding: var(--code-pad-block) var(--code-pad-inline-end) var(--code-pad-block)
     var(--code-pad-inline-start);
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   resize: none;
   background: transparent;
   color: transparent;
@@ -180,6 +282,8 @@
   font-weight: var(--code-font-weight);
   font-style: var(--code-font-style);
   font-variant-ligatures: none;
+  /* Textarea UA font reset drops the inherited value; match the highlighted `pre`. */
+  font-variant-emoji: unicode;
   line-height: var(--code-line-height);
   letter-spacing: var(--code-letter-spacing);
   word-spacing: var(--code-word-spacing);
@@ -194,7 +298,7 @@
 }
 
 .code-block-editor::selection {
-  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  background-color: var(--code-selection-bg);
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
@@ -230,10 +334,13 @@
   display: none;
 }
 
-/* Keep the editor scrollport in the text column (not under the gutter). */
-.code-block--edit .code-block-editor-stack pre.line-numbers + .code-block-editor {
+/* Keep the editor overlay in the text column (not under the gutter). */
+.code-block--edit
+  .code-block-editor-stack:has(> pre.line-numbers)
+  > .code-block-editor {
   left: var(--code-gutter-band);
-  width: auto;
+  right: auto;
+  width: calc(100% - var(--code-gutter-band));
   padding-left: calc(var(--code-gutter-width) - var(--code-gutter-band));
 }
 
@@ -373,6 +480,11 @@ body.expandable-surface-open {
   display: flex;
 }
 
+.expandable-overlay__stage:has(> .expandable-surface.is-expanded.code-block) {
+  width: min(80vw, 2400px);
+  max-width: min(80vw, 2400px);
+}
+
 .expandable-surface.is-expanded {
   flex: 1;
   min-height: 0;
@@ -385,45 +497,30 @@ body.expandable-surface-open {
 .expandable-surface.is-expanded.code-block .code-block-body {
   flex: 1;
   min-height: 0;
+  max-height: none;
   display: flex;
   flex-direction: column;
-}
-
-.expandable-surface.is-expanded.code-block .code-block-body pre {
-  flex: 1;
-  min-height: 0;
-}
-
-.expandable-surface.is-expanded.code-block .code-block-body pre.line-numbers {
   overflow: hidden;
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
 }
 
-.expandable-surface.is-expanded.code-block .code-block-body pre.line-numbers > code {
+.expandable-surface.is-expanded.code-block .code-block-body > .code-block-scroll {
   flex: 1 1 auto;
+  min-height: 0;
   min-width: 0;
-  min-height: 0;
-  overflow: auto;
+  max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
-.expandable-surface.is-expanded.code-block .code-block-editor-stack {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+.expandable-surface.is-expanded.code-block .code-block-body > .code-block-scroll > pre {
+  flex: none;
+  min-height: auto;
 }
 
-.expandable-surface.is-expanded.code-block .code-block-editor-stack pre {
-  flex: 1;
+.expandable-surface.is-expanded.code-block .code-block-body > .code-block-scroll > .code-block-editor-stack {
+  flex: none;
   min-height: 0;
-}
-
-.expandable-surface.is-expanded.code-block .code-block-editor-stack pre.line-numbers + .code-block-editor {
-  /* Editor already inset from gutter via left; fill remaining stack height */
-  height: auto;
-  bottom: 0;
+  display: block;
 }
 
 .expandable-surface.is-expanded.field {

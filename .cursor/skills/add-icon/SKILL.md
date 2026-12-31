@@ -13,7 +13,7 @@ description: >-
 
 Fetch icons from [Icônes](https://icones.js.org) (Iconify API) into the framework catalogue or fork app icons. **Never invent or approximate path data** — only insert bodies returned by the fetch script.
 
-Aligns with [`.cursor/rules/icons.mdc`](../../rules/icons.mdc) and [../_shared/invariants.md](../_shared/invariants.md). For brand rasters / blank stubs / path wiring without a catalogue pull, use [`handle-assets`](../handle-assets/SKILL.md).
+Aligns with [`.claude/rules/icons.md`](../../../.claude/rules/icons.md) and [../_shared/invariants.md](../_shared/invariants.md). For brand rasters / blank stubs / path wiring without a catalogue pull, use [`handle-assets`](../handle-assets/SKILL.md).
 
 ## Collection preference
 

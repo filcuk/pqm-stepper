@@ -62,12 +62,12 @@ export function isAppOwnedPath(relativePosix, patterns) {
 }
 
 /**
- * Template-owned Cursor agent paths (skills + rules).
+ * Template-owned agent paths (Cursor-format skills + Claude rules).
  * @param {string} relativePosix
  */
 export function isAgentPath(relativePosix) {
   const p = toPosix(relativePosix);
-  return p.startsWith(".cursor/skills/") || p.startsWith(".cursor/rules/");
+  return p.startsWith(".cursor/skills/") || p.startsWith(".claude/rules/");
 }
 
 /**
@@ -208,6 +208,11 @@ export function collectPrunePaths(manifest, selection) {
   }
   for (const id of selection.skills || []) {
     for (const rel of manifest.agent?.skills?.[id]?.previousFiles || []) {
+      paths.add(rel);
+    }
+  }
+  if ((selection.skills || []).length > 0) {
+    for (const rel of manifest.agent?.rulesPreviousFiles || []) {
       paths.add(rel);
     }
   }

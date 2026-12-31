@@ -17,6 +17,13 @@ import {
 import { selectElementContents } from "./editor.js";
 import { copyText } from "./utils/clipboard.js";
 import {
+  getAppStorage,
+  isAppStorageEnabled,
+  registerAppStorageKey,
+  setAppStorage,
+} from "./utils/app-storage.js";
+import {
+  MAPPING_STORAGE_KEY,
   getMappingForTransform,
   loadDefaultMapping,
   resolveMappingState,
@@ -27,13 +34,10 @@ import {
   requestMappingReset,
   refreshMappingEditorAvailability,
 } from "./mapping-dialog.js";
-import { initPageNavPanel } from "./shell/page-nav.js";
 
-initShell();
-
-/* This tool is a single-viewport editor — hide the shell’s floating page-nav
+/* This tool is a single-viewport editor — disable the shell’s floating page-nav
    jumps (and heading strip) rather than leaving them over the code panes. */
-initPageNavPanel()?.destroy();
+initShell({ pageNav: false });
 document.getElementById("page-nav")?.remove();
 
 const inputCodeBlockEl = document.getElementById("input-code-block");
@@ -74,10 +78,15 @@ const syntaxHighlightToggle = document.getElementById("syntax-highlight-toggle")
 const verboseNamesToggle = document.getElementById("verbose-names-toggle");
 const alwaysNumberToggle = document.getElementById("always-number-toggle");
 
-const STEP_HIGHLIGHT_STORAGE_KEY = "pqm-step-highlight";
-const SYNTAX_HIGHLIGHT_STORAGE_KEY = "pqm-syntax-highlight";
-const VERBOSE_NAMES_STORAGE_KEY = "pqm-verbose-names";
-const ALWAYS_NUMBER_STORAGE_KEY = "pqm-always-number";
+const STEP_HIGHLIGHT_STORAGE_KEY = "step-highlight";
+const SYNTAX_HIGHLIGHT_STORAGE_KEY = "syntax-highlight";
+const VERBOSE_NAMES_STORAGE_KEY = "verbose-names";
+const ALWAYS_NUMBER_STORAGE_KEY = "always-number";
+registerAppStorageKey(STEP_HIGHLIGHT_STORAGE_KEY, { label: "Step highlight toggle" });
+registerAppStorageKey(SYNTAX_HIGHLIGHT_STORAGE_KEY, { label: "Syntax highlight toggle" });
+registerAppStorageKey(VERBOSE_NAMES_STORAGE_KEY, { label: "Verbose step names toggle" });
+registerAppStorageKey(ALWAYS_NUMBER_STORAGE_KEY, { label: "Always number steps toggle" });
+registerAppStorageKey(MAPPING_STORAGE_KEY, { label: "Custom step mapping" });
 
 let mapping = {};
 let mappingState = null;
@@ -92,23 +101,19 @@ let inputEditTimer = null;
 const INPUT_EDIT_DEBOUNCE_MS = 75;
 
 function getStepHighlightEnabled() {
-  const stored = localStorage.getItem(STEP_HIGHLIGHT_STORAGE_KEY);
-  return stored !== "false";
+  return getAppStorage(STEP_HIGHLIGHT_STORAGE_KEY) !== false;
 }
 
 function getSyntaxHighlightEnabled() {
-  const stored = localStorage.getItem(SYNTAX_HIGHLIGHT_STORAGE_KEY);
-  return stored !== "false";
+  return getAppStorage(SYNTAX_HIGHLIGHT_STORAGE_KEY) !== false;
 }
 
 function getVerboseNamesEnabled() {
-  const stored = localStorage.getItem(VERBOSE_NAMES_STORAGE_KEY);
-  if (stored === null) return true;
-  return stored === "true";
+  return getAppStorage(VERBOSE_NAMES_STORAGE_KEY) !== false;
 }
 
 function getAlwaysNumberEnabled() {
-  return localStorage.getItem(ALWAYS_NUMBER_STORAGE_KEY) === "true";
+  return getAppStorage(ALWAYS_NUMBER_STORAGE_KEY) === true;
 }
 
 let stepHighlightEnabled = getStepHighlightEnabled();
@@ -362,7 +367,7 @@ initToggleButton(stepHighlightToggle, {
   defaultPressed: stepHighlightEnabled,
   onChange: ({ pressed, source }) => {
     stepHighlightEnabled = pressed;
-    localStorage.setItem(STEP_HIGHLIGHT_STORAGE_KEY, pressed ? "true" : "false");
+    setAppStorage(STEP_HIGHLIGHT_STORAGE_KEY, pressed);
     stepHighlightLegend.classList.toggle("is-disabled", !pressed);
     if (source !== "init") refreshHighlights();
   },
@@ -372,7 +377,7 @@ initToggleButton(syntaxHighlightToggle, {
   defaultPressed: syntaxHighlightEnabled,
   onChange: ({ pressed, source }) => {
     syntaxHighlightEnabled = pressed;
-    localStorage.setItem(SYNTAX_HIGHLIGHT_STORAGE_KEY, pressed ? "true" : "false");
+    setAppStorage(SYNTAX_HIGHLIGHT_STORAGE_KEY, pressed);
     if (source !== "init") refreshHighlights();
   },
 });
@@ -381,7 +386,7 @@ initToggleButton(verboseNamesToggle, {
   defaultPressed: verboseNamesEnabled,
   onChange: ({ pressed, source }) => {
     verboseNamesEnabled = pressed;
-    localStorage.setItem(VERBOSE_NAMES_STORAGE_KEY, pressed ? "true" : "false");
+    setAppStorage(VERBOSE_NAMES_STORAGE_KEY, pressed);
     verboseNamesToggle.setAttribute(
       "aria-label",
       pressed ? "Verbose steps" : "Simple steps"
@@ -397,7 +402,7 @@ initToggleButton(alwaysNumberToggle, {
   defaultPressed: alwaysNumberEnabled,
   onChange: ({ pressed, source }) => {
     alwaysNumberEnabled = pressed;
-    localStorage.setItem(ALWAYS_NUMBER_STORAGE_KEY, pressed ? "true" : "false");
+    setAppStorage(ALWAYS_NUMBER_STORAGE_KEY, pressed);
     alwaysNumberToggle.setAttribute(
       "aria-label",
       pressed ? "Number repeated steps" : "Always number steps"
@@ -516,26 +521,21 @@ initMappingDialog({
 loadMapping().then(() => {
   refreshMappingEditorAvailability();
 });
-const ABOUT_HINT_STORAGE_KEY = "pqm-about-hint-seen";
+const ABOUT_HINT_STORAGE_KEY = "about-hint-seen";
+registerAppStorageKey(ABOUT_HINT_STORAGE_KEY, { label: "First-visit hint dismissed" });
 const aboutOpenBtn = document.getElementById("about-open-btn");
 
 /** @type {ReturnType<typeof initPopover> | null} */
 let aboutHintPopover = null;
 
 function hasSeenAboutHint() {
-  try {
-    return localStorage.getItem(ABOUT_HINT_STORAGE_KEY) === "1";
-  } catch {
-    return true;
-  }
+  /* Storage disabled: treat as seen so the hint does not reappear every visit. */
+  if (!isAppStorageEnabled()) return true;
+  return getAppStorage(ABOUT_HINT_STORAGE_KEY) === true;
 }
 
 function markAboutHintSeen() {
-  try {
-    localStorage.setItem(ABOUT_HINT_STORAGE_KEY, "1");
-  } catch {
-    /* ignore quota / private mode */
-  }
+  setAppStorage(ABOUT_HINT_STORAGE_KEY, true);
 }
 
 function dismissAboutHint() {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "frameworkVersion": "0.13.2",
+  "frameworkVersion": "1.0.0",
   "source": "filcuk/sma1-framework",
   "components": [
     "dialog",

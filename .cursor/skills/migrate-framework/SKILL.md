@@ -94,7 +94,7 @@ Same as partial, but `"components": ["*"]`.
 
 ### Agent skills after sync
 
-- Sync refreshes listed framework skills and `.cursor/rules/*`.
+- Sync refreshes listed framework skills and `.claude/rules/*` (and prunes the former `.cursor/rules/*.mdc` with `--prune`).
 - To customise a framework skill: **fork it** — copy to a new folder id, change frontmatter `name` and `description`, then exclude the original:
 
 ```json

@@ -19,8 +19,16 @@ function collectHeadings(root, selector) {
   return [...root.querySelectorAll(selector)].filter((heading) => heading.id);
 }
 
-function headingLabel(heading) {
-  return heading.textContent.replace(/\s+/g, " ").trim();
+/**
+ * Nav link text for a heading: non-empty `data-page-nav-label` wins, else the
+ * heading's whitespace-normalised text.
+ * @param {{ dataset?: DOMStringMap, textContent?: string | null }} heading
+ * @returns {string}
+ */
+export function headingLabel(heading) {
+  const override = heading?.dataset?.pageNavLabel?.replace(/\s+/g, " ").trim();
+  if (override) return override;
+  return String(heading?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 function isTierHeading(heading) {
@@ -83,6 +91,52 @@ export function initPageNav(
   let ticking = false;
   /** @type {HTMLElement[]} */
   let headings = [];
+  /** @type {Map<HTMLElement, HTMLAnchorElement>} */
+  const linksByHeading = new Map();
+  /** @type {Set<HTMLElement>} */
+  const pendingLabels = new Set();
+  let labelFrame = 0;
+
+  /** Refresh link text for headings whose text / label changed. */
+  function flushLabels() {
+    labelFrame = 0;
+    for (const heading of pendingLabels) {
+      const link = linksByHeading.get(heading);
+      if (!link) continue;
+      const label = headingLabel(heading);
+      if (link.textContent !== label) link.textContent = label;
+    }
+    pendingLabels.clear();
+  }
+
+  /** Keep nav labels live when heading text or `data-page-nav-label` changes. */
+  const labelObserver =
+    typeof MutationObserver === "function"
+      ? new MutationObserver((records) => {
+          for (const record of records) {
+            const node =
+              record.target instanceof Element
+                ? record.target
+                : record.target.parentElement;
+            for (const heading of linksByHeading.keys()) {
+              if (heading === node || heading.contains(node)) {
+                pendingLabels.add(heading);
+              }
+            }
+          }
+          if (pendingLabels.size && !labelFrame) {
+            labelFrame = requestAnimationFrame(flushLabels);
+          }
+        })
+      : null;
+
+  function stopLabelSync() {
+    labelObserver?.disconnect();
+    if (labelFrame) cancelAnimationFrame(labelFrame);
+    labelFrame = 0;
+    pendingLabels.clear();
+    linksByHeading.clear();
+  }
 
   /** Toggle full right-edge hover when the strip clears `main`; otherwise jumps-only. */
   function syncEdgeHoverMode() {
@@ -115,12 +169,21 @@ export function initPageNav(
     link.className = "page-nav-link";
     link.textContent = headingLabel(heading);
     link.addEventListener("click", onLinkClick);
+    linksByHeading.set(heading, link);
+    labelObserver?.observe(heading, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["data-page-nav-label"],
+    });
     return link;
   }
 
   function buildHeadingLinks() {
     if (!listEl) return [];
 
+    stopLabelSync();
     listEl.replaceChildren();
     headings = collectHeadings(headingRoot, headingSelector);
     /** @type {HTMLUListElement | null} */
@@ -207,6 +270,7 @@ export function initPageNav(
     upBtn?.removeEventListener("click", onJumpUp);
     downBtn?.removeEventListener("click", onJumpDown);
     navEl.classList.remove("page-nav--edge-hover");
+    stopLabelSync();
 
     listEl
       ?.querySelectorAll(".page-nav-link")

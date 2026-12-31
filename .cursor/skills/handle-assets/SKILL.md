@@ -10,7 +10,7 @@ description: >-
 
 Prepare paths and placeholders only. **Never create visual assets.**
 
-Aligns with `.cursor/rules/icons.mdc` and [../_shared/invariants.md](../_shared/invariants.md).
+Aligns with `.claude/rules/icons.md` and [../_shared/invariants.md](../_shared/invariants.md).
 
 ## Hard rules
 
