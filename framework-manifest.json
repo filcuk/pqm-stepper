@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "frameworkVersion": "1.1.0",
-  "generatedAt": "2027-01-01T11:33:46.331Z",
+  "frameworkVersion": "1.1.1",
+  "generatedAt": "2027-01-01T15:38:56.388Z",
   "source": "filcuk/sma1-framework",
   "appOwned": [
     "app/main.js",
@@ -183,7 +183,7 @@
       "sha256": "65ba0c4dd84cd058f7c9953ba9767fc178c5987a36278ae2bbeb0f72c7c2219c"
     },
     "app/components/tabular-input.js": {
-      "sha256": "f86ba95114540e6d831ba97ac0016f6e02f3e37f73c5e273c9604de6a345726a"
+      "sha256": "f4577749a2bb72a41968dd4c9452c9b6ea1deb9fd5eada4d0b6bbf4bb29b5eee"
     },
     "app/components/time-picker.js": {
       "sha256": "9711eaa4ac76d29244d0f5a77c303a48837ce7eb9813ea4fb05a5338d3a5d547"
@@ -1761,7 +1761,7 @@
       "sha256": "9147d71078d5e6669f758e5a5b12497d77abe2f2a2d31452b4a1aaeee87b8fd6"
     },
     "app/version.js": {
-      "sha256": "157eb9cd914d3e2506d1c2dd39ce0c2c135f9dd6ab2ce89c997dc58ead3104bc"
+      "sha256": "8fdacd5d9028c8773b811660886b1e92266252325a33f2f6fb58ce2cc6bf67c1"
     },
     ".claude/rules/demo-isolation.md": {
       "sha256": "19756daaaacd3f859981f8e3e35b0f34c53eed12ffbf48d8e06b68d604f62394"
@@ -1806,7 +1806,7 @@
       "sha256": "f3c4ec46e4607241e21db405a0d05e081911f868a2be20b3c00a6e402aba8243"
     },
     ".cursor/skills/init-app/SKILL.md": {
-      "sha256": "12a7b9c27e7930b89de1b24075a498859440bc0f565eebbb35cfbc01b96ca88d"
+      "sha256": "922afec709b4711694e2981d8b25096c32534310b580a15e0489e9453fb47bc7"
     },
     ".cursor/skills/manage-color/SKILL.md": {
       "sha256": "8afa15dfbb71f6b4b867b1772ac5cdad73de2921f7ca1217a4bacb7d74b79f7a"
@@ -1818,7 +1818,7 @@
       "sha256": "b108c4b9ad0512306e8bb268572b3f4d9622688a0bc153ed0bdc0fbafe5bc747"
     },
     ".cursor/skills/release-framework/SKILL.md": {
-      "sha256": "43e552144cadaf2669e87c286a8324d2d458ac3c158247910147f49f647b4531"
+      "sha256": "accacdf443d116df7b539f5081bfac7d468b626990c86e5933c2eb5e98487f61"
     },
     ".cursor/skills/restore-component/SKILL.md": {
       "sha256": "6f2df9010820410a9c5a130fbb9d15dae8cac892a2cd6399a0f37bc963adf871"

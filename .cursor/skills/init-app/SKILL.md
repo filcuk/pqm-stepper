@@ -41,7 +41,7 @@ Ask for anything missing:
 5. Demo: keep, or delete `demo.html` + `app/demo.js` and drop `demo.html` from `.github/workflows/pages.yml`.
 6. Brand / new UI icons → follow **`handle-assets`** (wire only; request files; do not invent artwork).
 7. Primary accent → if the user supplied custom light/dark colours, follow **`manage-color`**; skip when keeping framework defaults.
-8. Delete framework-maintainer files that do not apply to forks: `.claude/rules/framework-only.md`, `.github/workflows/release.yml`, `scripts/release-framework.mjs`, `scripts/lib/release.mjs`, `tests/release.test.js`, and the `release:framework` entry in `package.json` `scripts`.
+8. Delete framework-maintainer files that do not apply to forks: `.claude/rules/framework-only.md`, `.github/workflows/release.yml`, `scripts/release-framework.mjs`, `scripts/lib/release.mjs`, `tests/release.test.js`, `scripts/upgrade-forks.mjs`, `scripts/lib/upgrade.mjs`, `scripts/lib/upgrade-agent-prompt.md`, `scripts/lib/page-compare.mjs`, `tests/upgrade-forks.test.js`, `tests/page-compare.test.js`, and the `release:framework` and `upgrade:forks` entries in `package.json` `scripts`.
 
 ## 4. Deploy checklist
 

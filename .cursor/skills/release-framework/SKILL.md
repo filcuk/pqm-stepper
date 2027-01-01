@@ -81,6 +81,17 @@ git tag -a "vX.Y.Z" -m "SMA1 Framework vX.Y.Z"
 - Do **not** skip the tag: untagged `FRAMEWORK_VERSION` values break `npm run sync:framework` fetch mode for forks.
 - If a version was published without a tag historically, create the annotated tag on the version-bump commit as soon as practical (example: `v0.9.0` → commit that set `FRAMEWORK_VERSION` to `0.9.0`).
 
+## Upgrade the forks
+
+Only when the user asks, and after the tag is on GitHub:
+
+```bash
+npm run upgrade:forks -- --dry-run   # preview: pushes nothing
+npm run upgrade:forks                # opens a PR in each outdated fork
+```
+
+Suggest `--agent needed` when the release is simple for apps. Report the PR links, drafts, and failures; do not merge. Options: **Upgrading the forks** in [DEVELOPMENT.md](../../../DEVELOPMENT.md#upgrading-the-forks).
+
 ## Finish
 
-Run **`health-check`**. Summarize the release notes for the commit/PR body. Remind the user that forks need the pushed tag before `--version` sync works against GitHub.
+Run **`health-check`**. Summarize the release notes for the commit/PR body. Remind the user that forks need the pushed tag before `--version` sync works against GitHub, and that `npm run upgrade:forks` can then open the upgrade PRs.
