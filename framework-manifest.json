@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "frameworkVersion": "1.0.0",
-  "generatedAt": "2026-12-31T16:40:52.205Z",
+  "frameworkVersion": "1.1.1",
+  "generatedAt": "2027-01-01T15:38:56.388Z",
   "source": "filcuk/sma1-framework",
   "appOwned": [
     "app/main.js",
@@ -183,7 +183,7 @@
       "sha256": "65ba0c4dd84cd058f7c9953ba9767fc178c5987a36278ae2bbeb0f72c7c2219c"
     },
     "app/components/tabular-input.js": {
-      "sha256": "d3a2a22a777e79703b9988f3b614c04b54aa514b0f0511c73b286e9e72a7c70d"
+      "sha256": "f4577749a2bb72a41968dd4c9452c9b6ea1deb9fd5eada4d0b6bbf4bb29b5eee"
     },
     "app/components/time-picker.js": {
       "sha256": "9711eaa4ac76d29244d0f5a77c303a48837ce7eb9813ea4fb05a5338d3a5d547"
@@ -213,7 +213,7 @@
       "sha256": "0ad1c22cc4bf19cc69e66a557f53f4fd2e53f9daaef7903c536f02e38d3e8d2b"
     },
     "app/css/code-block.css": {
-      "sha256": "54d0a055a0b11cc9529536a482440561072dfd303500c373ba22a304fe1c2962"
+      "sha256": "b2b28772c1b58d3427a431a65a2abf6ba2ebd074c11792c286ec1d71c8f6ea25"
     },
     "app/css/controls-badges.css": {
       "sha256": "74d52ca34230dc95f2f7557eb863e02df07651585bdec3d0632951a77d5ec928"
@@ -258,7 +258,7 @@
       "sha256": "cd7bc1274a5c8a06b2b50024104038a43add7b960aa34a38335aec06e676baef"
     },
     "app/css/controls-tabular-input.css": {
-      "sha256": "4618ddb34108532ba69cf3ab35c2f6a4d026f120601b9838d69b1fab7b0db208"
+      "sha256": "0e4bebbdfbbff9bc9aaf1184b1f81b17360a9569c9cf9014702cd09bcabd4a8b"
     },
     "app/css/controls-widgets.css": {
       "sha256": "601245958be03f7e8bd405c85dac1083631d921642aef0b2b692d7361c9a1c5e"
@@ -294,7 +294,7 @@
       "sha256": "1f33f28a432f15e60d9d75393fc6cc3d8818a6565830f6408a2d0b70bcff41e5"
     },
     "app/shell/page-nav.js": {
-      "sha256": "f69547b04fd11c69f170b658bf4f25f071d3dfd57e9a6cbe431ebe20f6881b67"
+      "sha256": "c62c55c0b3024cd09b01a7feb6dd07c79ef3d9e955b7c01f612c7ebc6ecea148"
     },
     "app/shell/render-shell.js": {
       "sha256": "784d66c3039cfbfbeebc87f11767522e602a7312658214916fa164d22f9765f3"
@@ -351,7 +351,7 @@
       "sha256": "5e9d6b6d9c83a405e3fa992808f6e4d69b6a02fd8edcd652781d1ace5ae1b40d"
     },
     "app/utils/icons-framework.js": {
-      "sha256": "502258d7a4e95870b0f1c19c36d34d43a48d1a169db77ae6e426f68360bfa78a"
+      "sha256": "68d74953f6bf57e9e787fe81842b28fbc7759566ecc4c4add5fe9be32b9f872b"
     },
     "app/utils/icons.js": {
       "sha256": "feb7fd54db5c7ad40b00a9e0e93fc6cb3071f986806c0382ffb355110bb8febe"
@@ -360,7 +360,7 @@
       "sha256": "526499e01d753bb11a74d64f09bca0be4248dc0a526a794a208b43dab57f6e22"
     },
     "app/utils/menu.js": {
-      "sha256": "ab7271ed0eab489156aff6ae7ec7603ded7b511abbb90289d8933c8e0a476969"
+      "sha256": "be2108691fb02e54e87ab4222b1b007bb7a49a78640090260db7551ea96b2026"
     },
     "app/utils/orbit-home.js": {
       "sha256": "9f5d9c8c5a9b97cbc71f6fa1d35832a70895e4e25325ddb3a9bc99e179ecf11e"
@@ -1761,7 +1761,7 @@
       "sha256": "9147d71078d5e6669f758e5a5b12497d77abe2f2a2d31452b4a1aaeee87b8fd6"
     },
     "app/version.js": {
-      "sha256": "15e363c53745d9defe8c51213eeca97b5b680ef3086023d875b12cd95f225a50"
+      "sha256": "8fdacd5d9028c8773b811660886b1e92266252325a33f2f6fb58ce2cc6bf67c1"
     },
     ".claude/rules/demo-isolation.md": {
       "sha256": "19756daaaacd3f859981f8e3e35b0f34c53eed12ffbf48d8e06b68d604f62394"
@@ -1782,7 +1782,7 @@
       "sha256": "656ddecb4acf29a343f08207e1807d8e06f459ba1daf724e0ce93d563fb0a38f"
     },
     ".cursor/skills/_shared/component-map.md": {
-      "sha256": "99f532d3b7c313abf2348a6af6c70d4d281a2f28c30a91b1c8757d6678a65a59"
+      "sha256": "8d22369ccbb24884bfc25061d87acc9347156a13f4744da29a427bafe833ebbc"
     },
     ".cursor/skills/_shared/invariants.md": {
       "sha256": "df7673184a7b76bcca4b1895c1d93fa866966ce6842de29fd7c1f78a76e0f8b1"
@@ -1806,7 +1806,7 @@
       "sha256": "f3c4ec46e4607241e21db405a0d05e081911f868a2be20b3c00a6e402aba8243"
     },
     ".cursor/skills/init-app/SKILL.md": {
-      "sha256": "907695b03246d716e05af460bea9e7d6a001cbd4c6b896c18b0d362809e924a7"
+      "sha256": "922afec709b4711694e2981d8b25096c32534310b580a15e0489e9453fb47bc7"
     },
     ".cursor/skills/manage-color/SKILL.md": {
       "sha256": "8afa15dfbb71f6b4b867b1772ac5cdad73de2921f7ca1217a4bacb7d74b79f7a"
@@ -1818,7 +1818,7 @@
       "sha256": "b108c4b9ad0512306e8bb268572b3f4d9622688a0bc153ed0bdc0fbafe5bc747"
     },
     ".cursor/skills/release-framework/SKILL.md": {
-      "sha256": "c4c300ebfbdefdd74b38f72c5895ee9a9584cd651f933d82ee1e459d38092a8f"
+      "sha256": "accacdf443d116df7b539f5081bfac7d468b626990c86e5933c2eb5e98487f61"
     },
     ".cursor/skills/restore-component/SKILL.md": {
       "sha256": "6f2df9010820410a9c5a130fbb9d15dae8cac892a2cd6399a0f37bc963adf871"
