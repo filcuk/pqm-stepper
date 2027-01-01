@@ -15,8 +15,17 @@ function getMaxScroll() {
   return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
 }
 
-function collectHeadings(root, selector) {
-  return [...root.querySelectorAll(selector)].filter((heading) => heading.id);
+/**
+ * Headings to list, in document order: needs an `id`, and no
+ * `data-no-page-nav` opt-out.
+ * @param {ParentNode} root
+ * @param {string} selector
+ * @returns {HTMLElement[]}
+ */
+export function collectHeadings(root, selector) {
+  return [...root.querySelectorAll(selector)].filter(
+    (heading) => heading.id && !heading.hasAttribute("data-no-page-nav")
+  );
 }
 
 /**
@@ -49,7 +58,7 @@ function navOverlapsMain(navEl, mainEl) {
 
 /**
  * @typedef {Object} PageNavOptions
- * @property {string} [headingSelector="main :is(h2, h3)[id]"] CSS selector for headings (must have `id`)
+ * @property {string} [headingSelector="main :is(h2, h3)[id]"] CSS selector for headings (must have `id`; `data-no-page-nav` skips one)
  * @property {ParentNode} [headingRoot=document] Root to scan for headings
  */
 

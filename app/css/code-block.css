@@ -19,10 +19,12 @@
   --code-pad-inline-end: 1.5rem;
   --code-gutter-width: 3.8em;
   --code-gutter-band: 3em;
+  /* Tint the code surface (`--input-bg`), with a neutral `--text` layer so the
+     band stays visible whatever the accent. Opaque: `pre` and `code` both paint it. */
   --code-line-hover-bg: color-mix(
     in srgb,
     var(--accent) var(--control-hover-mix),
-    var(--code-bg)
+    color-mix(in srgb, var(--text) 8%, var(--input-bg))
   );
   --code-hover-line-top: 0px;
   --code-hover-line-height: 0px;
@@ -191,10 +193,14 @@
   width: var(--code-gutter-band);
 }
 
+/*
+ * `[class*="language-"]` must match the base `pre` rule above, whose `background`
+ * shorthand otherwise drops the band. Without line numbers only `pre` paints:
+ * `code` sits inside its padding, so the same offset would land too low.
+ */
 .code-block .code-block-body pre,
-.code-block .code-block-body pre.line-numbers,
-.code-block .code-block-body pre.line-numbers > code,
-.code-block .code-block-body pre > code {
+.code-block .code-block-body pre[class*="language-"],
+.code-block .code-block-body pre.line-numbers > code {
   background-image: linear-gradient(
     var(--code-line-hover-color),
     var(--code-line-hover-color)
